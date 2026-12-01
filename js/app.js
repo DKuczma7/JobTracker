@@ -1,0 +1,155 @@
+import { getOffers, saveOffers, formatCurrentDate } from './storage.js';
+
+const STATUS_CONFIG = {
+  'to-apply': { label: 'Do zaaplikowania', badgeClass: 'status-badge--to-apply' },
+  applied: { label: 'Wysłane', badgeClass: 'status-badge--applied' },
+  interview: { label: 'Rozmowa', badgeClass: 'status-badge--interview' },
+  offer: { label: 'Oferta', badgeClass: 'status-badge--offer' },
+  rejected: { label: 'Odrzucono', badgeClass: 'status-badge--rejected' },
+};
+
+let offers = getOffers();
+
+// Referencje do elementów DOM
+const offersListEl = document.getElementById('offersList');
+const offerForm = document.getElementById('offerForm');
+const formErrorEl = document.getElementById('formError');
+
+const companyInput = document.getElementById('companyInput');
+const positionInput = document.getElementById('positionInput');
+const urlInput = document.getElementById('urlInput');
+const cvVersionSelect = document.getElementById('cvVersionSelect');
+const statusSelect = document.getElementById('statusSelect');
+const notesInput = document.getElementById('notesInput');
+
+const openFormBtn = document.getElementById('openFormBtn');
+const closeFormBtn = document.getElementById('closeFormBtn');
+const cancelFormBtn = document.getElementById('cancelFormBtn');
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function renderOffers() {
+  if (offers.length === 0) {
+    offersListEl.innerHTML = `
+      <p class="offers-empty">Brak zapisanych rekrutacji. Kliknij „+ Dodaj ofertę”, aby dodać pierwszą.</p>
+    `;
+    return;
+  }
+
+  offersListEl.innerHTML = offers
+    .map((offer) => {
+      const statusInfo = STATUS_CONFIG[offer.status] || STATUS_CONFIG['to-apply'];
+      return `
+        <article class="offer-card" data-id="${escapeHtml(offer.id)}">
+          <div class="offer-card__company">${escapeHtml(offer.company)}</div>
+          <div class="offer-card__details">
+            <h3 class="offer-card__position">${escapeHtml(offer.position)}</h3>
+            <p class="offer-card__cv">CV: ${escapeHtml(offer.cvVersion)}</p>
+          </div>
+          <div class="offer-card__status">
+            <span class="offer-card__status-label">Status:</span>
+            <span class="status-badge ${statusInfo.badgeClass}">${statusInfo.label}</span>
+          </div>
+          <time class="offer-card__date">${escapeHtml(offer.updatedAt)}</time>
+          <div class="offer-card__actions">
+            <button type="button" class="icon-btn icon-btn--edit" data-action="edit" aria-label="Edytuj ofertę">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+            </button>
+            <button type="button" class="icon-btn icon-btn--delete" data-action="delete" aria-label="Usuń ofertę">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+              </svg>
+            </button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function showValidationError(message) {
+  formErrorEl.textContent = message;
+  formErrorEl.hidden = false;
+}
+
+function hideValidationError() {
+  formErrorEl.hidden = true;
+}
+
+function resetForm() {
+  offerForm.reset();
+  hideValidationError();
+}
+
+function validateForm(company, position) {
+  if (!company && !position) {
+    showValidationError('Uzupełnij wymagane pola: Nazwa firmy oraz Stanowisko.');
+    companyInput.focus();
+    return false;
+  }
+  if (!company) {
+    showValidationError('Uzupełnij wymagane pole: Nazwa firmy.');
+    companyInput.focus();
+    return false;
+  }
+  if (!position) {
+    showValidationError('Uzupełnij wymagane pole: Stanowisko.');
+    positionInput.focus();
+    return false;
+  }
+
+  hideValidationError();
+  return true;
+}
+
+// Obsługa wysyłki formularza (zgodnie z diagramem przepływu)
+offerForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+
+  const company = companyInput.value.trim();
+  const position = positionInput.value.trim();
+
+  if (!validateForm(company, position)) {
+    return;
+  }
+
+  const newOffer = {
+    id: String(Date.now()),
+    company,
+    position,
+    url: urlInput.value.trim(),
+    cvVersion: cvVersionSelect.value,
+    status: statusSelect.value,
+    notes: notesInput.value.trim(),
+    updatedAt: formatCurrentDate(),
+  };
+
+  offers.unshift(newOffer);
+  saveOffers(offers);
+  renderOffers();
+  resetForm();
+});
+
+// Ukrywanie komunikatu błędu podczas wpisywania danych
+companyInput.addEventListener('input', hideValidationError);
+positionInput.addEventListener('input', hideValidationError);
+
+openFormBtn.addEventListener('click', () => {
+  resetForm();
+  companyInput.focus();
+});
+
+cancelFormBtn.addEventListener('click', resetForm);
+closeFormBtn.addEventListener('click', resetForm);
+
+// Start aplikacji
+renderOffers();
