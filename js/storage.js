@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'jobtracker_offers_v1';
+const ALLOWED_STATUSES = ['to-apply', 'applied', 'interview', 'offer', 'rejected'];
 
 const INITIAL_OFFERS = [
   {
@@ -71,4 +72,52 @@ export function formatCurrentDate() {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const year = now.getFullYear();
   return `${day}.${month}.${year}`;
+}
+
+export function exportOffersToJson(offers) {
+  const dataStr = JSON.stringify(offers, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+
+  const dateSuffix = formatCurrentDate().replace(/\./g, '-');
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `jobtracker-backup-${dateSuffix}.json`;
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function parseImportedOffers(jsonString) {
+  const parsed = JSON.parse(jsonString);
+
+  if (!Array.isArray(parsed)) {
+    throw new Error('Plik JSON musi zawierać tablicę ofert.');
+  }
+
+  return parsed.map((item, index) => {
+    if (!item || typeof item !== 'object') {
+      throw new Error(`Nieprawidłowy format wpisu na pozycji ${index + 1}.`);
+    }
+
+    const company = String(item.company || '').trim();
+    const position = String(item.position || '').trim();
+
+    if (!company || !position) {
+      throw new Error(`Brak wymaganych pól (firma lub stanowisko) na pozycji ${index + 1}.`);
+    }
+
+    return {
+      id: item.id ? String(item.id) : `${Date.now()}-${index}`,
+      company,
+      position,
+      url: item.url ? String(item.url).trim() : '',
+      cvVersion: item.cvVersion ? String(item.cvVersion) : 'CV_v1_PL.pdf',
+      status: ALLOWED_STATUSES.includes(item.status) ? item.status : 'to-apply',
+      notes: item.notes ? String(item.notes).trim() : '',
+      updatedAt: item.updatedAt ? String(item.updatedAt) : formatCurrentDate(),
+    };
+  });
 }
