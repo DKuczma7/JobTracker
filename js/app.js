@@ -13,8 +13,10 @@ let offers = getOffers();
 // Referencje do elementów DOM
 const offersListEl = document.getElementById('offersList');
 const offerForm = document.getElementById('offerForm');
+const formTitleEl = document.getElementById('formTitle');
 const formErrorEl = document.getElementById('formError');
 
+const offerIdInput = document.getElementById('offerId');
 const companyInput = document.getElementById('companyInput');
 const positionInput = document.getElementById('positionInput');
 const urlInput = document.getElementById('urlInput');
@@ -87,6 +89,8 @@ function hideValidationError() {
 
 function resetForm() {
   offerForm.reset();
+  offerIdInput.value = '';
+  formTitleEl.innerHTML = 'Dodaj nową ofertę';
   hideValidationError();
 }
 
@@ -111,7 +115,43 @@ function validateForm(company, position) {
   return true;
 }
 
-// Obsługa wysyłki formularza (zgodnie z diagramem przepływu)
+function startEditingOffer(id) {
+  const offerToEdit = offers.find((item) => item.id === id);
+  if (!offerToEdit) return;
+
+  offerIdInput.value = offerToEdit.id;
+  companyInput.value = offerToEdit.company;
+  positionInput.value = offerToEdit.position;
+  urlInput.value = offerToEdit.url || '';
+  cvVersionSelect.value = offerToEdit.cvVersion;
+  statusSelect.value = offerToEdit.status;
+  notesInput.value = offerToEdit.notes || '';
+
+  formTitleEl.innerHTML = `Edycja oferty <span>(${escapeHtml(offerToEdit.company)})</span>`;
+  hideValidationError();
+  companyInput.focus();
+}
+
+function deleteOffer(id) {
+  const offerToDelete = offers.find((item) => item.id === id);
+  if (!offerToDelete) return;
+
+  const isConfirmed = window.confirm(
+    `Czy na pewno chcesz usunąć rekrutację: ${offerToDelete.company} – ${offerToDelete.position}?`
+  );
+  if (!isConfirmed) return;
+
+  offers = offers.filter((item) => item.id !== id);
+  saveOffers(offers);
+  renderOffers();
+
+  // Jeśli usuwana oferta była otwarta w formularzu edycji, wyczyść formularz
+  if (offerIdInput.value === id) {
+    resetForm();
+  }
+}
+
+// Zapis nowej oferty lub aktualizacja istniejącej
 offerForm.addEventListener('submit', (event) => {
   event.preventDefault();
 
@@ -122,8 +162,8 @@ offerForm.addEventListener('submit', (event) => {
     return;
   }
 
-  const newOffer = {
-    id: String(Date.now()),
+  const editingId = offerIdInput.value;
+  const formData = {
     company,
     position,
     url: urlInput.value.trim(),
@@ -133,13 +173,38 @@ offerForm.addEventListener('submit', (event) => {
     updatedAt: formatCurrentDate(),
   };
 
-  offers.unshift(newOffer);
+  if (editingId) {
+    offers = offers.map((item) => (item.id === editingId ? { ...item, ...formData } : item));
+  } else {
+    offers.unshift({
+      id: String(Date.now()),
+      ...formData,
+    });
+  }
+
   saveOffers(offers);
   renderOffers();
   resetForm();
 });
 
-// Ukrywanie komunikatu błędu podczas wpisywania danych
+// Delegacja kliknięć dla przycisków Edytuj / Usuń na liście ofert
+offersListEl.addEventListener('click', (event) => {
+  const actionBtn = event.target.closest('[data-action]');
+  if (!actionBtn) return;
+
+  const card = actionBtn.closest('.offer-card');
+  if (!card) return;
+
+  const { id } = card.dataset;
+  const { action } = actionBtn.dataset;
+
+  if (action === 'edit') {
+    startEditingOffer(id);
+  } else if (action === 'delete') {
+    deleteOffer(id);
+  }
+});
+
 companyInput.addEventListener('input', hideValidationError);
 positionInput.addEventListener('input', hideValidationError);
 
