@@ -1,4 +1,10 @@
-import { getOffers, saveOffers, formatCurrentDate } from './storage.js';
+import {
+  getOffers,
+  saveOffers,
+  formatCurrentDate,
+  exportOffersToJson,
+  parseImportedOffers,
+} from './storage.js';
 
 const STATUS_CONFIG = {
   'to-apply': { label: 'Do zaaplikowania', badgeClass: 'status-badge--to-apply' },
@@ -27,6 +33,9 @@ const notesInput = document.getElementById('notesInput');
 const openFormBtn = document.getElementById('openFormBtn');
 const closeFormBtn = document.getElementById('closeFormBtn');
 const cancelFormBtn = document.getElementById('cancelFormBtn');
+
+const exportJsonBtn = document.getElementById('exportJsonBtn');
+const importJsonInput = document.getElementById('importJsonInput');
 
 function escapeHtml(text) {
   const div = document.createElement('div');
@@ -187,7 +196,7 @@ offerForm.addEventListener('submit', (event) => {
   resetForm();
 });
 
-// Delegacja kliknięć dla przycisków Edytuj / Usuń na liście ofert
+// Delegacja kliknięć dla przycisków Edytuj / Usuń
 offersListEl.addEventListener('click', (event) => {
   const actionBtn = event.target.closest('[data-action]');
   if (!actionBtn) return;
@@ -203,6 +212,41 @@ offersListEl.addEventListener('click', (event) => {
   } else if (action === 'delete') {
     deleteOffer(id);
   }
+});
+
+// Eksport kopii zapasowej do pliku JSON
+exportJsonBtn.addEventListener('click', () => {
+  exportOffersToJson(offers);
+});
+
+// Import kopii zapasowej z pliku JSON
+importJsonInput.addEventListener('change', (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = (loadEvent) => {
+    try {
+      const importedOffers = parseImportedOffers(loadEvent.target.result);
+      offers = importedOffers;
+      saveOffers(offers);
+      renderOffers();
+      resetForm();
+      window.alert(`Zaimportowano poprawnie ${offers.length} ofert.`);
+    } catch (error) {
+      window.alert(`Błąd importu pliku JSON: ${error.message}`);
+    } finally {
+      importJsonInput.value = '';
+    }
+  };
+
+  reader.onerror = () => {
+    window.alert('Nie udało się odczytać wybranego pliku.');
+    importJsonInput.value = '';
+  };
+
+  reader.readAsText(file);
 });
 
 companyInput.addEventListener('input', hideValidationError);
