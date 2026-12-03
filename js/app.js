@@ -26,7 +26,9 @@ const offerIdInput = document.getElementById('offerId');
 const companyInput = document.getElementById('companyInput');
 const positionInput = document.getElementById('positionInput');
 const urlInput = document.getElementById('urlInput');
-const cvVersionSelect = document.getElementById('cvVersionSelect');
+const cvVersionInput = document.getElementById('cvVersionInput');
+const cvVersionsListEl = document.getElementById('cvVersionsList');
+const cvFilePicker = document.getElementById('cvFilePicker');
 const statusSelect = document.getElementById('statusSelect');
 const notesInput = document.getElementById('notesInput');
 
@@ -44,6 +46,14 @@ function escapeHtml(text) {
 }
 
 function renderOffers() {
+  function updateCvDatalist() {
+    const uniqueCvs = [...new Set(offers.map((offer) => offer.cvVersion).filter(Boolean))];
+
+    cvVersionsListEl.innerHTML = uniqueCvs
+      .map((cvName) => `<option value="${escapeHtml(cvName)}"></option>`)
+      .join('');
+  }
+
   if (offers.length === 0) {
     offersListEl.innerHTML = `
       <p class="offers-empty">Brak zapisanych rekrutacji. Kliknij „+ Dodaj ofertę”, aby dodać pierwszą.</p>
@@ -59,7 +69,7 @@ function renderOffers() {
           <div class="offer-card__company">${escapeHtml(offer.company)}</div>
           <div class="offer-card__details">
             <h3 class="offer-card__position">${escapeHtml(offer.position)}</h3>
-            <p class="offer-card__cv">CV: ${escapeHtml(offer.cvVersion)}</p>
+            <p class="offer-card__cv">CV: ${escapeHtml(offer.cvVersion || 'Nie przypisano')}</p>
           </div>
           <div class="offer-card__status">
             <span class="offer-card__status-label">Status:</span>
@@ -132,7 +142,7 @@ function startEditingOffer(id) {
   companyInput.value = offerToEdit.company;
   positionInput.value = offerToEdit.position;
   urlInput.value = offerToEdit.url || '';
-  cvVersionSelect.value = offerToEdit.cvVersion;
+  cvVersionInput.value = offerToEdit.cvVersion || '';
   statusSelect.value = offerToEdit.status;
   notesInput.value = offerToEdit.notes || '';
 
@@ -176,7 +186,7 @@ offerForm.addEventListener('submit', (event) => {
     company,
     position,
     url: urlInput.value.trim(),
-    cvVersion: cvVersionSelect.value,
+    cvVersion: cvVersionInput.value.trim(),
     status: statusSelect.value,
     notes: notesInput.value.trim(),
     updatedAt: formatCurrentDate(),
@@ -259,6 +269,14 @@ openFormBtn.addEventListener('click', () => {
 
 cancelFormBtn.addEventListener('click', resetForm);
 closeFormBtn.addEventListener('click', resetForm);
+
+cvFilePicker.addEventListener('change', (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  cvVersionInput.value = file.name;
+  cvFilePicker.value = '';
+});
 
 // Start aplikacji
 renderOffers();

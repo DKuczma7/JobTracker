@@ -299,6 +299,20 @@
   font-size: 0.8rem;
 }
 
+.cv-input-group {
+  display: flex;
+  gap: 0.4rem;
+}
+.cv-input-group input[type=text] {
+  flex: 1;
+  min-width: 0;
+}
+.cv-input-group__btn {
+  padding: 0 0.75rem;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+
 *,
 *::before,
 *::after {

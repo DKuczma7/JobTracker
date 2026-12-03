@@ -307,12 +307,26 @@
               </div>
 
               <div class="form-group">
-                <label for="cvVersionSelect">Wersja CV</label>
-                <select id="cvVersionSelect" name="cvVersion">
-                  <option value="CV_v1_PL.pdf">CV_v1_PL.pdf</option>
-                  <option value="CV_v2_PL.pdf" selected>CV_v2_PL.pdf</option>
-                  <option value="CV_EN.pdf">CV_EN.pdf</option>
-                </select>
+                <label for="cvVersionInput">Wersja CV</label>
+                <div class="cv-input-group">
+                  <input
+                    type="text"
+                    id="cvVersionInput"
+                    name="cvVersion"
+                    list="cvVersionsList"
+                    placeholder="np. CV_Python_2026.pdf"
+                    autocomplete="off"
+                  />
+                  <datalist id="cvVersionsList"></datalist>
+                  <label
+                    class="btn btn--secondary cv-input-group__btn"
+                    for="cvFilePicker"
+                    title="Wskaż plik PDF z dysku, aby pobrać jego nazwę"
+                  >
+                    Plik
+                  </label>
+                  <input type="file" id="cvFilePicker" accept=".pdf,.doc,.docx" hidden />
+                </div>
               </div>
             </div>
 
