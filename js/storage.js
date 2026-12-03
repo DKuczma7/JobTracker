@@ -114,7 +114,7 @@ export function parseImportedOffers(jsonString) {
       company,
       position,
       url: item.url ? String(item.url).trim() : '',
-      cvVersion: item.cvVersion ? String(item.cvVersion) : 'CV_v1_PL.pdf',
+      cvVersion: item.cvVersion ? String(item.cvVersion).trim() : '',
       status: ALLOWED_STATUSES.includes(item.status) ? item.status : 'to-apply',
       notes: item.notes ? String(item.notes).trim() : '',
       updatedAt: item.updatedAt ? String(item.updatedAt) : formatCurrentDate(),
